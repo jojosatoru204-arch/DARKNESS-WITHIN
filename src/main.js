@@ -19,6 +19,7 @@ player.position.set(0,1.65,8);
 scene.add(player); player.add(camera);
 const solids=[];
 const interactables=[];
+let keyGroup;
 const inventory=new Map();
 const evidence=[];
 const state={yaw:0,pitch:0,moveX:0,moveY:0,running:false,crouched:false,light:true,started:false,doorOpen:false,keyFound:false,documentRead:false,near:null};
@@ -66,7 +67,7 @@ function buildWorld(){
  for(const [x,z] of [[-10,-5],[10,-16],[7,-34]]){const lamp=new THREE.PointLight(0x718a9b,.65,8);lamp.position.set(x,2.5,z);scene.add(lamp);}
  // Key lies on a roadside stone. It is clearly visible in the flashlight cone.
  box('Roadside stone',-2.2,.28,-7.5,1.0,.55,.75,mat(0x454c4b),true);
- const keyGroup=new THREE.Group();keyGroup.position.set(-2.2,.64,-7.5);scene.add(keyGroup);
+ keyGroup=new THREE.Group();keyGroup.position.set(-2.2,.64,-7.5);scene.add(keyGroup);
  const gold=mat(0xb99a58,.35,{metalness:.72});
  const ring=new THREE.Mesh(new THREE.TorusGeometry(.12,.035,8,18),gold);ring.rotation.x=Math.PI/2;keyGroup.add(ring);
  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.38,8),gold);shaft.rotation.z=Math.PI/2;shaft.position.x=.22;keyGroup.add(shaft);
@@ -130,7 +131,13 @@ function openNote(title,body){document.querySelector('#noteTitle').textContent=t
 function closeNote(){document.querySelector('#noteModal').classList.remove('open');}
 function toggleLight(){state.light=!state.light;flashlight.visible=state.light;document.querySelector('#light').classList.toggle('active',state.light);toast(state.light?'Flashlight on':'Flashlight off');}
 function toggleCrouch(){state.crouched=!state.crouched;document.querySelector('#crouch').classList.toggle('active',state.crouched);}
-function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-lastTime)/1000,.04);lastTime=now;if(state.started)update(dt);renderer.render(scene,camera);}requestAnimationFrame(animate);
+function animate(now){
+ requestAnimationFrame(animate);
+ const dt=Math.min((now-lastTime)/1000,.04);lastTime=now;
+ if(state.started){try{update(dt);}catch(err){console.error('Game update error:',err);state.started=false;toast('Game error — reload the page.');}}
+ renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
 
 // Keyboard and desktop pointer.
 addEventListener('keydown',e=>{keys.add(e.code);if(e.code==='KeyF')toggleLight();if(e.code==='KeyE'||e.code==='Enter')interact();if(e.code==='Escape')closeNote();if(e.code==='ControlLeft'||e.code==='ControlRight')toggleCrouch();if(e.code==='ShiftLeft'||e.code==='ShiftRight')state.running=true;});
@@ -157,7 +164,28 @@ run.addEventListener('pointerdown',e=>{e.preventDefault();state.running=true;run
 for(const ev of ['pointerup','pointercancel','pointerleave'])run.addEventListener(ev,()=>{state.running=false;run.classList.remove('active');});
 document.querySelector('#interact').addEventListener('click',interact);
 document.querySelector('#closeNote').addEventListener('click',closeNote);
-document.querySelector('#start').addEventListener('click',()=>{state.started=true;document.querySelector('#startScreen').classList.add('hidden');toast('Chapter 01 — The Arrival');});
+const orientationHint=document.createElement('div');
+orientationHint.id='orientationHint';
+orientationHint.innerHTML='<div><strong>ROTATE YOUR DEVICE</strong><span>Turn your phone sideways for the full-screen experience.</span></div>';
+document.querySelector('#game').appendChild(orientationHint);
+function resizeGame(){
+ const w=window.innerWidth,h=window.innerHeight;
+ camera.aspect=w/h;camera.updateProjectionMatrix();
+ renderer.setSize(w,h,false);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+ orientationHint.classList.toggle('show',h>w);
+}
+document.querySelector('#start').addEventListener('click',async()=>{
+ state.started=true;
+ document.querySelector('#startScreen').classList.add('hidden');
+ try{
+  if(!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+ }catch(err){console.info('Fullscreen request unavailable:',err);}
+ try{
+  if(screen.orientation?.lock) await screen.orientation.lock('landscape');
+ }catch(err){console.info('Landscape lock unavailable; rotate device manually:',err);}
+ resizeGame();
+ toast('Chapter 01 — The Arrival');
+});
 document.querySelector('#inventoryButton').addEventListener('click',()=>{const list=[...inventory.values()];openNote('INVENTORY',list.length?list.map(x=>`${x.name}\n${x.description}`).join('\n\n'):'Your inventory is empty.');});
 document.querySelector('#evidenceButton').addEventListener('click',()=>{openNote('EVIDENCE FILE',evidence.length?evidence.map(x=>`${x.title}\n${x.body}`).join('\n\n'):'No evidence collected yet.');});
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));});
+addEventListener('resize',resizeGame);
