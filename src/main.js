@@ -24,7 +24,7 @@ const state = {
   yaw: 0, pitch: 0, moveX: 0, moveY: 0,
   running: false, crouched: false, light: true,
   started: false, paused: false, doorOpen: false,
-  keyFound: false, documentRead: false, near: null
+  keyFound: false, documentRead: false, radioInspected: false, photoInspected: false, near: null
 };
 const keys = new Set();
 const colliders = [];
@@ -33,6 +33,7 @@ const inventory = new Map();
 const evidence = [];
 let keyGroup = null;
 let doorHinge = null;
+let interiorLamp = null;
 let doorCollider = { minX: -4.72, maxX: -3.28, minZ: -20.62, maxZ: -20.28 };
 let lastTime = performance.now();
 let targetTimer = 0;
@@ -149,6 +150,23 @@ function buildWorld() {
     evidenceId: 'arrival_note', title: 'A note left at the house',
     body: '“If you found the key, then someone has started remembering. Do not enter the ward after the bell.”'
   });
+  // New interior exploration area with lightweight low-poly props.
+  addBox('Old rug', -4.2, 0.055, -24.0, 4.4, 0.035, 3.0, material(0x343b39));
+  addBox('Dining table', -6.1, 0.88, -24.5, 1.65, 0.13, 0.92, mats.wood);
+  for (const [x,z] of [[-6.78,-24.85],[-5.42,-24.85],[-6.78,-24.15],[-5.42,-24.15]]) {
+    addBox('Table leg', x, 0.43, z, 0.1, 0.82, 0.1, mats.wood);
+  }
+  const radio = addBox('Old radio', -6.08, 1.13, -24.5, 0.74, 0.36, 0.42, material(0x252b2a));
+  addBox('Radio speaker', -6.08, 1.13, -24.275, 0.38, 0.22, 0.025, material(0x77766a));
+  addInteractable(radio, 'radio', { title:'A voice in the static', body:'The radio crackles. A voice whispers: “Room 03. The patient was never discharged. Check the photograph.”' });
+  addBox('Cabinet', -1.15, 0.8, -26.0, 1.15, 1.6, 0.72, mats.wood, true);
+  addBox('Back wall picture frame', -4.0, 2.25, -27.28, 1.15, 0.88, 0.08, mats.gold);
+  const portrait = addBox('Family photograph', -4.0, 2.25, -27.22, 0.96, 0.69, 0.035, material(0x68716e));
+  addInteractable(portrait, 'photograph', { title:'The family photograph', body:'Three people stand outside Hollow Creek Clinic. Someone has scratched out the face of the child. On the back, a handwritten label reads: “WARD 03 — 1998”.' });
+  interiorLamp = new THREE.PointLight(0xffbd78, 1.15, 9);
+  interiorLamp.position.set(-3.9,3.15,-24.1);
+  scene.add(interiorLamp);
+
 }
 buildWorld();
 
@@ -203,6 +221,8 @@ function updateTarget() {
   if (d.kind === 'door') label = !state.keyFound ? 'LOCKED — NEED KEY' : (state.doorOpen ? 'CLOSE DOOR' : 'OPEN DOOR');
   if (d.kind === 'pickup') label = 'PICK UP · ' + d.label;
   if (d.kind === 'document') label = 'READ NOTE';
+  if (d.kind === 'radio') label = 'LISTEN TO RADIO';
+  if (d.kind === 'photograph') label = 'INSPECT PHOTOGRAPH';
   prompt.textContent = '[ INTERACT ]  ' + label;
   prompt.classList.add('visible');
 }
@@ -222,7 +242,7 @@ function interact() {
     state.doorOpen = !state.doorOpen;
     doorHinge.rotation.y = state.doorOpen ? -Math.PI * 0.43 : 0;
     toast(state.doorOpen ? 'The door creaks open.' : 'The door closes.');
-    if (state.doorOpen) setObjective('Enter the house and search for the missing residents.');
+    if (state.doorOpen) setObjective('Enter the house and inspect the radio on the table.');
   } else if (d.kind === 'pickup' && !state.keyFound) {
     state.keyFound = true;
     inventory.set(d.itemId, { name: d.label, description: d.description });
@@ -238,6 +258,24 @@ function interact() {
       evidence.push({ title: d.title, body: d.body });
       $('#evidenceCount').textContent = String(evidence.length);
       setObjective('Use the brass key to enter the house.');
+    }
+    openNote(d.title, d.body);
+  } else if (d.kind === 'radio') {
+    if (!state.radioInspected) {
+      state.radioInspected = true;
+      evidence.push({ title:d.title, body:d.body });
+      $('#evidenceCount').textContent = String(evidence.length);
+      setObjective('Find and inspect the family photograph on the back wall.');
+      toast('New evidence added.');
+    }
+    openNote(d.title, d.body);
+  } else if (d.kind === 'photograph') {
+    if (!state.photoInspected) {
+      state.photoInspected = true;
+      evidence.push({ title:d.title, body:d.body });
+      $('#evidenceCount').textContent = String(evidence.length);
+      setObjective('Chapter 01 complete — the clinic is your next lead.');
+      toast('CHAPTER 01 COMPLETE · NEW LEAD FOUND');
     }
     openNote(d.title, d.body);
   }
@@ -285,6 +323,7 @@ function animate(now) {
     movePlayer(dt);
     targetTimer += dt;
     if (targetTimer >= 0.09) { targetTimer = 0; updateTarget(); }
+    if (interiorLamp) interiorLamp.intensity = 0.92 + Math.sin(now * 0.006) * 0.12 + Math.sin(now * 0.021) * 0.07;
     if (keyGroup && !state.keyFound) {
       const t = now * 0.001;
       keyGroup.rotation.y = Math.sin(t * 1.5) * 0.15;
