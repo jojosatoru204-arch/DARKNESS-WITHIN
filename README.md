@@ -26,5 +26,14 @@ Desktop: WASD/arrows, mouse drag, Shift run, Ctrl crouch, F flashlight, E/Enter 
 4. Read the folded note near the house.
 5. Use the key to unlock and open the front door.
 
+## Chapter 01 progression
+1. Find the brass key at the roadside.
+2. Read the warning note.
+3. Unlock the house and enter the interior.
+4. Listen to the radio to discover the Room 03 lead.
+5. Inspect the family photograph to complete Chapter 01.
+
+The house now contains a furnished low-poly interior, warm flickering practical light, a radio clue and a photograph clue. These additions use simple geometry and do not rely on high-resolution textures.
+
 ## Known limits
 This is still a playable prototype milestone, not the complete horror game. It has not been instrumented or device-tested on every Android browser. Performance depends on device/GPU and browser. Story chapters, audio, save slots, puzzles and endings are future work.
