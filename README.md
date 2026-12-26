@@ -1,31 +1,30 @@
-# DARKNESS WITHIN — Web M2
+# DARKNESS WITHIN — Web M2 (Performance Update)
 
-## Included
-- Stylized 3D Hollow Creek environment and moonlit road.
-- First-person movement, camera look, run, crouch and flashlight.
-- Mobile joystick, right-side drag look and interaction button.
-- Raycast prompts for interactive objects.
-- Hinged front door with a key-locked state.
-- Brass key pickup and inventory counter.
-- Readable note saved to the evidence list.
-- Inventory and evidence inspection panels.
+## Current build
+- Landscape-first, full-screen mobile layout with portrait rotate guidance.
+- Low-poly 3D environment with simple, readable materials.
+- Performance profile: no real-time shadows, reduced geometry, capped pixel ratio, lightweight lighting and throttled interaction raycasts.
+- Stable first-person movement with analog mobile joystick and right-side camera drag.
+- Desktop keyboard and mouse controls.
+- Run, crouch, flashlight, pickup, note reading, inventory and evidence.
+- Locked front door with a physical movement blocker until it is opened.
+- Pause, resume and restart menu.
 
-## Run
-Requires internet for Three.js CDN. Serve this folder over HTTP:
+## Run locally
+Requires internet for Three.js 0.170.0 from jsDelivr. Serve this folder over HTTP:
 `python -m http.server 8000`
-Then open `http://localhost:8000`. Do not open index.html as a file URL.
+Open `http://localhost:8000`. Do not open `index.html` as a file URL.
 
 ## Controls
-Mobile: left joystick to move; drag right side to look; RUN hold; CROUCH and LIGHT toggle; INTERACT when prompt appears; BAG/EVIDENCE to inspect.
-Desktop: WASD/arrows, mouse drag, Shift, Ctrl, F, E/Enter.
+Mobile landscape: left joystick moves; drag the right half of the scene to look; RUN hold; CROUCH and LIGHT toggle; INTERACT; BAG/EVIDENCE; pause button.
+Desktop: WASD/arrows, mouse drag, Shift run, Ctrl crouch, F flashlight, E/Enter interact, Esc pause/close.
 
-## Test path
-1. Start the game.
-2. Find the brass key on the roadside stone.
-3. Read the folded note near the house.
-4. Approach the front door and interact.
-5. Door should unlock after collecting the key.
+## Gameplay test
+1. Start and move with the left joystick.
+2. Drag the right side to rotate the camera.
+3. Pick up the brass key by aiming at it and pressing INTERACT.
+4. Read the folded note near the house.
+5. Use the key to unlock and open the front door.
 
-## Verification
-This milestone has not yet been run in a real Android browser or measured for FPS.
-It is not the complete game: deduction board, persistent saves, audio, chapters 2–5 and endings remain future milestones.
+## Known limits
+This is still a playable prototype milestone, not the complete horror game. It has not been instrumented or device-tested on every Android browser. Performance depends on device/GPU and browser. Story chapters, audio, save slots, puzzles and endings are future work.
